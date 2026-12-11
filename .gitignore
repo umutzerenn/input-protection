@@ -1,0 +1,20 @@
+# KiCad
+*.lck
+*-backups/
+.history/
+fp-info-cache
+*.kicad_prl
+_autosave-*
+# LTspice
+*.raw
+*.log
+*.op.raw
+*.db
+# Datasheets (vendor copyright, not redistributed)
+docs/datasheets/
+
+
+
+# Backups / temp
+*.bak
+_to_delete/
