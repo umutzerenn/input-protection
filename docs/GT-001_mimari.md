@@ -1,7 +1,8 @@
-# GT-001 — Mimari ve IC Seçimi (Rev B)
+# GT-001 — Mimari ve IC Seçimi (Rev C)
 
-> Kart 3 · input-protection · Rev A 11.12.2026 · **Rev B 12.12.2026**
-> Rev B değişiklikleri: blok sırası LTC4364 topolojisine göre düzeltildi · M2 100 V sınıfı · D4 (SOURCE kenetleme) eklendi · G3 −32 → −28 V · R_SNS ve EMI filtresi eklendi.
+> Kart 3 · input-protection · Rev A 11.12.2026 · Rev B 12.12.2026 · **Rev C 12.12.2026**
+> Rev B: blok sırası LTC4364 topolojisine göre düzeltildi · M2 100 V sınıfı · D4 (SOURCE kenetleme) · G3 −32 → −28 V · R_SNS ve EMI filtresi.
+> **Rev C:** M1 IXFA80N25X3 → **IPB200N25N3 G** (NRND + LTspice modeli yok) · M2'nin ~30 mV regülasyonu G2'ye işlendi · HGATE seri 10 Ω · OV pini gerekçesi.
 
 ## Blok şeması
 
@@ -71,13 +72,29 @@ LTC4364 SOURCE pini abs. max −40 V. D4, ters bağlı akü sürekli durumunda *
 | Ref | Parça | Not |
 |---|---|---|
 | TVS1 | SMCJ120CA | çift yönlü, 1500 W |
-| U1 | LTC4364-2 (MSOP-16) | otomatik yeniden deneme |
-| M1 | IXFA80N25X3 | 250 V, ≤ 16 mΩ, D2PAK |
+| U1 | LTC4364-2 (MSOP-16) | otomatik yeniden deneme; UV → VCC, OV → GND |
+| M1 | **Infineon IPB200N25N3 G** | 250 V, ≤ 20 mΩ, D2PAK, T_j 175 °C, LTspice Level 3 modeli |
 | M2 | BSC070N10NS5ATMA1 | 100 V, 7 mΩ, Q_G 30 nC, SuperSO8 |
 | D4 | SMBJ30A | SOURCE negatif kenetleme (V_C < 40 V sim'de doğrulanacak) |
 | R_SNS | 15 mΩ, %1, 1206 | I_LIM 2.87–3.8 A |
 | L1 | Coilcraft XGL4020-152MEC | 1.5 µH, 80 V |
 | C | 4 × 10 µF / 100 V / X7R / 1210 | |
 | C_d + R_d | Panasonic EEH-ZC1J470P + 0.18 Ω | sönümleme kolu |
+
+## M1 değişikliği (Rev C)
+
+| | IXFA80N25X3 (Rev B) | **IPB200N25N3 G (Rev C)** |
+|---|---|---|
+| R_DS(on) max | 16 mΩ | 20 mΩ (G2: +8 mV) |
+| T_j,max | 150 °C | **175 °C** |
+| FBSOA eğrileri | 25 µs – 1 ms | **10 ms + DC** dahil |
+| LTspice modeli | yok | **var** (Level 3, Tj/Tcase termal düğümleri) |
+| Yaşam döngüsü | **NRND** (yeni tasarımda önerilmez) | aktif (teyit edilecek) |
+
+Gerekçe: NRND parça savunma ürünlerinin uzun destek süresiyle bağdaşmaz; ayrıca surge/SOA davranışını simülasyonda kalıp sıcaklığıyla görebilmek için üretici modeli gerekli.
+
+## OV pini neden kullanılmıyor
+
+Fixture'da OV ≈ 60 V'ta tetikleniyor. OV tetiklenince M1 kapanır → **kesme**. G4 ise surge boyunca yükün beslenmeye devam etmesini (**kenetleme**) ister. Bu yüzden OV → GND. Uzun aşırı gerilimde kapanmayı fault timer (G6) zaten sağlıyor: "önce kenetle, FET ısınırsa kes".
 
 Hesap ayrıntıları: `GT-001_el_hesabi.md`.

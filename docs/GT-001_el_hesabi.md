@@ -1,6 +1,6 @@
 # GT-001 — El Hesabı
 
-> Kart 3 · input-protection · 11–12.12.2026
+> Kart 3 · input-protection · 11–12.12.2026 · **rev 12.12.2026 akşam:** M1 → IPB200N25N3 G, M2 30 mV regülasyonu, HGATE seri 10 Ω
 > Her bölüm: **Neden** (hangi soru) → **Gerekli çünkü** (hangi G riske girer) → **Hesap** → **Karar**.
 
 ## Hesap haritası
@@ -10,7 +10,7 @@
 | Ters koruma tipi | Schottky yeterli mi? | G2 | MOSFET + kontrolcü |
 | R_DS(on) bütçesi | FET'ler ne kadar iyi olmalı? | G2 | ≤ 37.5 mΩ/FET, hedef 10–15 mΩ |
 | TVS | Surge'de iletebilir mi, soğukta? | G4, G5, G9 | SMCJ120CA |
-| M1 gerilim + SOA | M1 surge'ü sağ atlatır mı? | G4, G9 | IXFA80N25X3 |
+| M1 gerilim + SOA | M1 surge'ü sağ atlatır mı? | G4, G9 | IPB200N25N3 G (SOA kontrolü yeniden yapılacak) |
 | M2 | Negatif spike'ta yeterince hızlı kapanır mı? | G3, G5 | BSC070N10NS5 |
 | D4 | SOURCE pini −40 V'u aşar mı? | G3, G5 | SMBJ30A, G3 −28 V |
 | R_SNS | Kart hangi akımda kendini korur? | G1, G9 | 15 mΩ |
@@ -36,7 +36,7 @@
 - **Hesap:** İletirse (V_BR = 40 V, kaynak 0.5 Ω) I = 120 A, E = 40 × 120 × 0.05 = **240 J** ≫ ~1–2 J → **V_RWM > 100 V**. Soğukta V_BR −%6.5: SMCJ100CA 103.8 V (%3.8 pay ❌), 110CA 114.1 V (%14), **120CA 124.4 V (%24)**.
 - **Karar:** SMCJ120CA (V_C 193 V). Gerilim sınıfı 250 V FET'i 110CA'da da gerektirdiğinden ek pay bedelsiz.
 
-## 4. M1 — surge FET (IXFA80N25X3)
+## 4. M1 — surge FET (IPB200N25N3 G; ilk seçim IXFA80N25X3)
 
 **Roller:**
 
@@ -50,8 +50,13 @@
 
 - **Gerilim:** V_C / 0.8 = 193 / 0.8 = 241 V → **250 V**. Gerilim sınıfı ihtiyaca yakın seçilir (R_DS(on) ≈ V_DS^2.5; 500 V parça ≈ 5.7× kötü).
 - **Hangi olay boyutlandırıyor:** Surge 120 W × 50 ms = **6 J** ≫ inrush ½CV² = ½ × 100 µF × 28² = **39 mJ**.
-- **SOA:** Datasheet FBSOA (Fig. 14) yalnız 25 µs / 100 µs / 1 ms içeriyor; 1 ms @ 60 V ≈ 40 A; ~150 V'ta Spirito kırılması. 50 ms için Z_th(JC) eğrisi (Fig. 15, tek darbe): **0.27 K/W** → P_izin = (150 − 85) / 0.27 = **240.7 W** vs 124 W → **~2× pay**. ΔT_j = 124 × 0.27 ≈ 33 °C → **T_j ≈ 118 °C** (T_j,max 150 °C).
-- **Sınırlamalar:** (1) Z_th(JC) kılıfı 85 °C'de sabit varsayar; 0.27 K/W ≈ R_θJC → 50 ms'de kalıp neredeyse dengede, belirleyici kılıf/bakır ısınması → GT-003'te M1 altına geniş bakır + via. (2) Z_th yöntemi Spirito sıcak noktalarını görmez → 2× pay bu belirsizlik için. (3) Fault timer süreyi sınırlar.
+- **İlk seçim IXFA80N25X3 için yapılan SOA (yöntem kaydı):** FBSOA (Fig. 14) yalnız 25 µs / 100 µs / 1 ms; 1 ms @ 60 V ≈ 40 A; ~150 V'ta Spirito kırılması. 50 ms için Z_th(JC) (Fig. 15, tek darbe) **0.27 K/W** → P_izin = (150 − 85) / 0.27 = **240.7 W** vs 124 W → ~2× pay; T_j ≈ 118 °C.
+- **Değişiklik:** IXFA80N25X3 **NRND** + LTspice modeli yok → **IPB200N25N3 G** (250 V, ≤ 20 mΩ, T_j,max 175 °C, FBSOA'da 10 ms ve DC eğrileri, Infineon Level 3 modeli).
+- **IPB200N25N3 G SOA kontrolü — BEKLEMEDE (Umut yapacak):**
+  - Düzeltme çarpanı: (175 − 25) / (175 − 85) = **1.67** → P_grafik ≥ 124 W × 1.67 ≈ **207 W** → 62 V'ta **≈ 3.3 A** (25 °C grafiğinde, 50 ms için 10 ms ile DC arası; güvenli taraf DC).
+  - Z_th(JC) @ 50 ms ve @ 143 ms (timer en yavaş) okunacak → P_izin = (175 − 85) / Z_th.
+  - Simülasyonda: `Zthtype=1` (Z_th max), `dRdson=1` (R_DS(on) max), Tcase = 85 V (= 85 °C) ile A3'te T_j doğrudan izlenecek.
+- **Sınırlamalar:** (1) Z_th(JC) kılıfı sabit varsayar → GT-003'te M1 altına geniş bakır + via. (2) Z_th yöntemi Spirito sıcak noktalarını görmez → pay. (3) Fault timer süreyi sınırlar.
 
 ## 5. M2 — ideal diyot FET (BSC070N10NS5)
 
@@ -103,7 +108,7 @@
 - **Tuzak:** V_CC, D1 ile 68 V'ta kenetli → surge'de timer ΔV = 68 − 38 = **30 V** görür, M1'in gerçek V_DS'i 62 V. Timer stresi yaklaşık yarı görür → SOA gerçek V_DS ile kontrol edildi.
 - I_TMR @ 30 V (doğrusal ara değer; datasheet grafiğiyle doğrulanacak): **16.6 / 21.1 / 25.6 µA**.
 - 50 ms'de kapanmama: C ≥ 25.6 µA × 0.05 s / 1.32 V = **0.97 µF**; X7R tolerans + sıcaklık (−%15) → nominal ≥ 1.14 µF → **1.5 µF**.
-- Uçlar: en hızlı **66 ms** ✅ · en yavaş **143 ms** → M1 124 W @ 143 ms, Z_th ≈ 0.3 K/W → P_izin ≈ 217 W (~1.75× pay).
+- Uçlar: en hızlı **66 ms** ✅ · en yavaş **143 ms** → M1 124 W @ 143 ms; IPB200N25N3 G için SOA payı Bölüm 4'teki kontrolle birlikte doğrulanacak.
 
 ## 11. C_HGATE — inrush
 
@@ -111,7 +116,7 @@
 - G7 (100 µF, ≤ 1 A): C ≥ 100 µF × 30 µA / 1 A = 3 nF → tolerans ile ≥ 3.5 nF. Datasheet alt sınırı **6.8 nF** bağlayıcı.
 - 6.8 nF: en kötü I_inrush **0.52 A** ✅; en yavaş rampa 1.28 V/ms → 28 V'a ≈ 22 ms.
 - Gerilim sınıfı: HGATE ≈ SOURCE + 12 V ≈ 44 V → **100 V**.
-- **Karar:** 6.8 nF X7R 100 V 0603. (Arızada kapanmayı hızlandırmak için seri R — GT-002'de.)
+- **Karar:** 6.8 nF X7R 100 V 0603 + **seri 10 Ω** (datasheet fixture'ındaki R4; gate kondansatörünün arızada M1 kapanmasını yavaşlatma etkisini sınırlar).
 
 ## 12. EMI filtresi
 
@@ -139,17 +144,21 @@
 - **C_d:** 39.7 / 63 = %63 → 63 V. **Panasonic EEH-ZC1J470P** (hibrit polimer, 47 µF, 63 V, ESR 40 mΩ @ 100 kHz, −55…125 °C, AEC-Q200).
 - **R_d:** 0.22 − 0.04 = **0.18 Ω**, %1, 0805.
 
-## 13. G2 bütçesi (2 A, 25 °C)
+## 13. G2 bütçesi (2 A, 25 °C, en kötü)
 
-| Eleman | Direnç | Düşüm |
+| Eleman | Değer | Düşüm |
 |---|---|---|
-| M1 | 16 mΩ | 32 mV |
-| M2 | 7 mΩ | 14 mV |
+| M1 (IPB200N25N3 G) | 20 mΩ max | 40 mV |
+| M2 (ideal diyot) | **regülasyon ≈ 30 mV** (R_DS(on) değil) | 30 mV |
 | R_SNS | 15 mΩ | 30 mV |
 | L1 | 14.3 mΩ | 29 mV |
-| **Toplam** | **52 mΩ** | **≈ 105 mV** ✅ (≤ 150) |
+| **Toplam** | | **≈ 129 mV** ✅ (≤ 150) |
 
-Konnektör + bakır için ≈ 45 mV pay.
+**M2 notu:** LTC4364 ideal diyot FET'ini tam açmaz; SENSE–SOURCE düşümünü ~30 mV'ta regüle eder. Böylece ters akım başlamadan (akım yön değiştirmeden) tepki verebilir. M2'nin bütçeye maliyeti R_DS(on) × I (≈ 14 mV) değil, sabit ≈ 30 mV. (A1 simülasyonunda fark edildi.)
+
+**A1 simülasyonu (tipik, 27 °C, filtre bobini hariç):** 90.5 mV. Fixture FET'leriyle 232 mV, yalnız M2 değişince 202 mV — FET seçiminin etkisi.
+
+Konnektör + bakır için ≈ 20 mV pay.
 
 ## 14. Küçük kararlar
 
@@ -159,14 +168,15 @@ Konnektör + bakır için ≈ 45 mV pay.
 | J1 | 2 pin, ≥ 5 A, ≥ 250 V, polarize |
 | J2 | VIN, GND, FLT — Kart 2 J1 ile aynı aile |
 | U1 paketi | MSOP-16 |
-| UV / OV | Kullanılmıyor (Kart 2 UVLO var): UV → VCC, OV → GND (datasheet ile GT-002'de teyit) |
+| UV / OV | Kullanılmıyor: UV → VCC (Kart 2'nin UVLO'su var), OV → GND (OV tetiklenirse M1 kapanır = kesme → G4'ü bozar) |
 | Girişte HF seramik | 100 nF / 250 V / 1206, J1 dibinde |
 
 ## 15. Bilinen sınırlamalar (tasarım notuna)
 
-1. M1 SOA: Z_th yöntemi kılıfı sabit varsayar ve Spirito'yu görmez → ~2× pay; GT-003'te bakır alanı.
+1. M1 SOA (IPB200N25N3 G) yeniden kontrol edilecek; Z_th yöntemi kılıfı sabit varsayar ve Spirito'yu görmez; GT-003'te bakır alanı.
 2. Timer V_CC kenetli olduğu için M1 V_DS'ini ~yarı görür.
 3. I_TMR @ 30 V doğrusal ara değer; datasheet grafiğiyle doğrulanmalı.
 4. D4 (SMBJ30A) V_C < 40 V spike akımında sim ile doğrulanmalı; spike kaynak empedansı standarttan kontrol edilmeli.
 5. L1 I_sat sıcakta ~4.2 A vs I_LIM,max 3.8 A → ince pay.
-6. Tedarik: M2, L1, C_d Özdisan'da stoksuz (prototip yok).
+6. Tedarik: M2, L1, C_d Özdisan'da stoksuz (prototip yok); M1 (IPB200N25N3 G) durumu teyit edilecek.
+7. G2 payı ince: en kötü 129 mV / 150 mV (konnektör + bakır ≈ 20 mV pay).
