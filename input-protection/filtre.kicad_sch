@@ -1,0 +1,30 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "831e4447-5cbd-4291-91d2-2d76e66e87a3")
+	(paper "A4")
+	(lib_symbols)
+	(hierarchical_label "FLT"
+		(shape input)
+		(at 58.42 127 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "3f44cab7-25e9-405c-9baa-b99d8749de0d")
+	)
+	(hierarchical_label "VOUT"
+		(shape input)
+		(at 57.15 63.5 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "facb4230-99d4-4f1b-8da8-e827aae983ac")
+	)
+)
